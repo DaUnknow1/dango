@@ -2,6 +2,7 @@ import React from 'react'
 import styles from './SourceSelector.module.css'
 import type { VideoLink, VideoSource } from '../../types/player'
 import { SUB_LABEL, TIER_LABEL, TIER_ORDER, type ProviderOption } from '../../types/providers'
+import { useEchHosts } from '../../hooks/useEchHosts'
 
 interface ProviderSelectorProps {
   selectedProvider: string
@@ -63,6 +64,14 @@ const SourceSelector: React.FC<SourceSelectorProps> = ({
   onLinkChange,
 }) => {
   const sources = Array.isArray(videoSources) ? videoSources : []
+  const { isEch } = useEchHosts(sources.map((source) => source.links?.[0]?.link))
+
+  // ECH hosts first: with an encrypted client hello the isp cannot read the
+  // sni of the server you stream from. the order inside each group is the
+  // provider's own order (best quality first).
+  const rankedSources = sources
+    .map((source, index) => ({ source, index, ech: isEch(source.links?.[0]?.link) }))
+    .sort((a, b) => Number(b.ech) - Number(a.ech) || a.index - b.index)
 
   if (sources.length === 0) return null
 
@@ -73,13 +82,21 @@ const SourceSelector: React.FC<SourceSelectorProps> = ({
     <div className={styles.sourceSelectionContainer}>
       <h4>Source</h4>
       <div className={styles.sourceButtons}>
-        {sources.map((source, i) => (
+        {rankedSources.map(({ source, ech }, i) => (
           <button
             key={`${source.sourceName}-${i}`}
             className={`${styles.sourceButton} ${selectedSource?.sourceName === source.sourceName ? styles.active : ''} `}
             onClick={() => onSourceChange(source)}
           >
             {source.sourceName}
+            {ech && (
+              <span
+                className={styles.echBadge}
+                title="Encrypted Client Hello: this host publishes an ech config, so the tls sni stays private when your browser resolves over DoH"
+              >
+                ECH
+              </span>
+            )}
           </button>
         ))}
       </div>

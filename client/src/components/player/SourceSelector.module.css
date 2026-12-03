@@ -98,3 +98,16 @@
   color: var(--accent-lighter);
   box-shadow: 0 2px 12px var(--accent-glow);
 }
+
+.echBadge {
+  margin-left: 0.45rem;
+  padding: 0.05rem 0.3rem;
+  border-radius: 4px;
+  font-size: 0.6rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  vertical-align: middle;
+  color: var(--accent-lighter);
+  border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent);
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+}

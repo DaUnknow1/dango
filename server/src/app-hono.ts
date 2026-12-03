@@ -52,6 +52,7 @@ import { registerAuth, type RunSyncSequence } from './hono/auth.js'
 import { type JasmrApi } from './providers/asmr/asmr.types.js'
 import { registerTv } from './hono/tv.js'
 import { registerProxy } from './hono/proxy.js'
+import { registerEch } from './hono/ech.js'
 import { fetchRequestHandler } from '@trpc/server/adapters/fetch'
 import { appRouter } from './trpc/router.js'
 import { buildTrpcContext } from './trpc/context.js'
@@ -825,6 +826,7 @@ export function createHonoApp(
   registerAuth(app, getDbs, runSync)
   registerTv(app, media.getTvProvider, media.getProxyRules)
   registerProxy(app, media.getProxyRules)
+  registerEch(app)
 
   app.onError((err: Error & { status?: number }, c) => {
     logger.error({ err, url: c.req.path, method: c.req.method }, 'Unhandled error')
