@@ -224,6 +224,9 @@ function createCtx(cache: AppCache) {
       return parseJsonBody<T>(res)
     },
     proxyUrl: (rawUrl: string, referer: string): string => {
+      // providers use this to hand out playable urls; when this deployment does
+      // not proxy media the raw url is the only thing the browser can use
+      if (!CONFIG.MEDIA_PROXY) return rawUrl
       return `/api/proxy?url=${encodeURIComponent(rawUrl)}&referer=${encodeURIComponent(referer)}`
     },
     userAgent: GENERIC_UA,

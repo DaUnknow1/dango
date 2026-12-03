@@ -4,6 +4,8 @@ import { pickSubtitleIndex } from '../lib/subtitles'
 import { isProgressCompleted } from '../lib/playbackCompletion'
 import type { PlayerEngine } from '../lib/player/engine'
 import type { SubtitleTrack, VideoLink, VideoSource } from '../types/player'
+import { mediaProxyEnabled } from '../lib/runtimeConfig'
+import { mediaUrl, subtitleUrl as buildSubtitleUrl } from '../lib/proxyUrls'
 
 interface UseMediaSourceOptions {
   engine: PlayerEngine
@@ -93,13 +95,8 @@ export function useMediaSource({
       seekToTimeRef.current = 0
     }
 
-    let proxiedUrl = selectedLink.link
-    if (!proxiedUrl.startsWith('/api/proxy')) {
-      proxiedUrl = `/api/proxy?url=${encodeURIComponent(proxiedUrl)}`
-      if (selectedLink.headers?.Referer) {
-        proxiedUrl += `&referer=${encodeURIComponent(selectedLink.headers.Referer)}`
-      }
-    }
+    // direct-to-source when this deployment does not relay media bytes
+    const playUrl = mediaUrl(selectedLink.link, selectedLink.headers?.Referer)
 
     if (selectedSource.subtitles) {
       const subtitlesEnabled = profileStorage.getItem('playerSubtitlesEnabled') !== 'false'
@@ -127,12 +124,7 @@ export function useMediaSource({
 
         const subSrc = sub.src ?? sub.url
         if (subSrc) {
-          let subUrl = `/api/subtitle-proxy?url=${encodeURIComponent(subSrc)}`
-          const subReferer = selectedLink.headers?.Referer
-          if (subReferer) {
-            subUrl += `&referer=${encodeURIComponent(subReferer)}`
-          }
-          track.src = subUrl
+          track.src = buildSubtitleUrl(subSrc, { referer: selectedLink.headers?.Referer })
         }
 
         if (pickedTrack && sub.label === pickedTrack.label && sub.lang === pickedTrack.lang) {
@@ -151,7 +143,7 @@ export function useMediaSource({
 
     const isLowEnd = document.body.classList.contains('low-end')
     return engine.loadSource(
-      { url: proxiedUrl, hls: selectedLink.hls, dash: selectedLink.dash },
+      { url: playUrl, hls: selectedLink.hls, dash: selectedLink.dash },
       {
         initialTime: targetTime,
         autoPlay:
@@ -175,7 +167,7 @@ export function useMediaSource({
         },
         onDash: (player) => {
           const referer = selectedLink.headers?.Referer
-          if (!referer) return
+          if (!referer || !mediaProxyEnabled()) return
           player.addRequestInterceptor((request) => {
             const url = request?.url ?? ''
             if (

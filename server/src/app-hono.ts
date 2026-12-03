@@ -443,7 +443,16 @@ export function createHonoApp(
     const authed =
       !hasAppPassword() ||
       validateLanSession(getTokenFromHeaders(c.req.header('authorization'), c.req.header('cookie')))
-    return c.json({ hasPassword: hasAppPassword(), isAuthenticated: authed, port: CONFIG.PORT })
+    return c.json({
+      hasPassword: hasAppPassword(),
+      isAuthenticated: authed,
+      port: CONFIG.PORT,
+      // the client reads these on boot: a deployment can serve metadata and
+      // storage while every media url is loaded straight from the client's device
+      proxyMode: CONFIG.PROXY_MODE,
+      mediaProxy: CONFIG.MEDIA_PROXY,
+      assetProxy: CONFIG.ASSET_PROXY,
+    })
   })
 
   app.post('/api/auth/app-login', async (c) => {

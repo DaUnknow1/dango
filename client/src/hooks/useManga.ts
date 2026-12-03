@@ -2,6 +2,7 @@ import { useInfiniteQuery, useQuery } from '@tanstack/react-query'
 import { trpcClient, useTRPC } from '../lib/trpc'
 import type { RouterOutputs } from '../lib/trpc'
 import { qk } from '../lib/queryKeys'
+import { imageUrl, mediaUrl } from '../lib/proxyUrls'
 
 export type MangaProviderName = string
 
@@ -56,12 +57,12 @@ const PROVIDER_REFERER: Record<string, string> = {
 const MANGA_COVER_UA = 'Dango/3.0 (+https://github.com/serifpersia/dango)'
 
 export const mangaPageSrc = (provider: MangaProviderName, url: string) =>
-  `/api/proxy?url=${encodeURIComponent(url)}&referer=${encodeURIComponent(PROVIDER_REFERER[provider])}`
+  mediaUrl(url, PROVIDER_REFERER[provider])
 
 export const mangaCoverSrc = (provider: MangaProviderName, url: string) => {
   if (!url) return url
   if (provider === 'mangadex') {
-    return `/api/image-proxy?url=${encodeURIComponent(url)}&ua=${encodeURIComponent(MANGA_COVER_UA)}`
+    return imageUrl(url, { ua: MANGA_COVER_UA })
   }
   if (provider === 'mangapill') return mangaPageSrc(provider, url)
   return url

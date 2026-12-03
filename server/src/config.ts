@@ -4,6 +4,10 @@ import path from 'path'
 import dotenv from 'dotenv'
 import { SHIPPED_DEFAULTS } from './shipped-defaults.js'
 import { profileScope } from './profile-scope.js'
+import { parseProxyMode, type ProxyMode } from './proxy-mode.js'
+
+export type { ProxyMode }
+export { parseProxyMode }
 
 export const SERVER_ROOT = path.resolve(import.meta.dirname, '..')
 const PACKAGE_ROOT = path.resolve(SERVER_ROOT, '..')
@@ -156,6 +160,8 @@ export function parseAllowedOrigins(raw: string | undefined): string[] {
     })
     .filter(Boolean)
 }
+
+const PROXY_MODE = parseProxyMode(process.env.DANGO_PROXY_MODE)
 const GOOGLE_REDIRECT_URI = IS_DEV
   ? `http://localhost:${DEV_PORT}/api/auth/google/callback`
   : `http://localhost:${PORT}/api/auth/google/callback`
@@ -211,6 +217,9 @@ export const INSTALL_CONFIG = {
   DEV_PORT,
   HOST,
   ALLOWED_ORIGINS: parseAllowedOrigins(process.env.ALLOWED_ORIGINS),
+  PROXY_MODE,
+  MEDIA_PROXY: PROXY_MODE === 'full',
+  ASSET_PROXY: PROXY_MODE !== 'none',
   GOOGLE_CLIENT_ID: process.env.GOOGLE_CLIENT_ID,
   GOOGLE_CLIENT_SECRET: process.env.GOOGLE_CLIENT_SECRET,
   GOOGLE_REDIRECT_URI: GOOGLE_REDIRECT_URI,

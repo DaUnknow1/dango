@@ -11,6 +11,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { TRPCProvider, trpcClient } from './lib/trpc'
 import ProfileGate from './components/ProfileGate'
 import { WatchAlongProvider } from './contexts/WatchAlongProvider'
+import { loadRuntimeConfig } from './lib/runtimeConfig'
 
 try {
   window.history.scrollRestoration = 'manual'
@@ -31,7 +32,12 @@ const queryClient = new QueryClient({
 })
 
 const root = document.getElementById('root')
-if (root) {
+
+// The server tells the client whether media/assets are relayed by it
+// (DANGO_PROXY_MODE). It is one tiny request and it has to land before any
+// player builds a url, otherwise the first episode would still be proxied.
+function start() {
+  if (!root) return
   render(
     <ProfileGate>
       <BrowserRouter>
@@ -57,3 +63,5 @@ if (root) {
     root
   )
 }
+
+void loadRuntimeConfig().finally(start)

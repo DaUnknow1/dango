@@ -50,6 +50,18 @@ test('applyEmbedPatches injects the hls and end bridge patches', () => {
   assert.match(patched, /ANI_WEB_MEDIA_ENDED/)
 })
 
+test('applyEmbedPatches skips the hls hook when media proxying is off', () => {
+  const html =
+    '<html><body><script src="/js/plyr.min.js"></script><script src="/js/hls.min.js"></script></body></html>'
+  const patched = applyEmbedPatches(html, new URL('https://embed.example/watch/1'), '', false)
+
+  assert.ok(patched)
+  assert.doesNotMatch(patched, /Hls\.prototype\.loadSource/)
+  assert.doesNotMatch(patched, /\/api\/proxy\?url=/)
+  // the end-of-playback bridge still matters for "next episode"
+  assert.match(patched, /ANI_WEB_MEDIA_ENDED/)
+})
+
 test('applyEmbedPatches keeps a page that has nothing to patch', () => {
   const html = '<html><body>plain</body></html>'
   const patched = applyEmbedPatches(html, new URL('https://embed.example/watch/1'))

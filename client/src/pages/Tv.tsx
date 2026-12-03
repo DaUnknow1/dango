@@ -37,6 +37,7 @@ import {
   storeAutoplayEnabled,
 } from '../lib/playbackCompletion'
 import { formatTime } from '../lib/utils'
+import { tvMediaUrl, subtitleUrl } from '../lib/proxyUrls'
 import { bindHlsAudioTracks, type HlsAudioHost } from '../components/tv/hlsAudio'
 import { pickSubtitleIndex, subtitleKey } from '../lib/subtitles'
 import { isConstrainedDevice } from '../lib/deviceProfile'
@@ -1542,12 +1543,12 @@ const Tv: React.FC = () => {
     video.load()
     player.actions.resetMediaState()
 
-    const proxiedUrl = `/api/tv/stream-proxy?url=${encodeURIComponent(currentUrl)}&referer=${encodeURIComponent(referer)}&provider=${encodeURIComponent(source)}`
+    const playUrl = tvMediaUrl(currentUrl, referer, source)
 
     const lowMemory = isConstrainedDevice() || document.body.classList.contains('low-end')
     const bufTarget = lowMemory ? 60 : 180
     const disposeSource = player.engine.loadSource(
-      { url: proxiedUrl, hls: streams[qualityIdx]?.type === 'hls' },
+      { url: playUrl, hls: streams[qualityIdx]?.type === 'hls' },
       {
         hlsConfig: {
           enableWorker: true,
@@ -1749,9 +1750,8 @@ const Tv: React.FC = () => {
       track.srclang = sub.language || sub.label || 'en'
       const isOpenSub = sub.source === 'opensub'
       const ref = isOpenSub ? '' : referer
-      const scrape = isOpenSub ? '&scrape=1' : ''
-      const enc = sub.encoding ? `&enc=${encodeURIComponent(sub.encoding)}` : ''
-      const subUrl = `/api/subtitle-proxy?url=${encodeURIComponent(sub.url)}&referer=${encodeURIComponent(ref)}${scrape}${enc}`
+      const scrape = isOpenSub ? '1' : undefined
+      const subUrl = subtitleUrl(sub.url, { referer: ref, scrape, enc: sub.encoding })
       track.src = subUrl
       track.addEventListener('load', () => {
         const idx = manualTrackElsRef.current.indexOf(track)

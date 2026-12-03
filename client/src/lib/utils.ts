@@ -1,4 +1,6 @@
 import { getProviderCreds } from './providerAuthStorage'
+import { assetProxyEnabled } from './runtimeConfig'
+import { unwrapProxyUrl } from './proxyUrls'
 const thumbnailCache = new Map<string, string>()
 const MAX_CACHE_SIZE = 500
 
@@ -13,7 +15,10 @@ export const fixThumbnailUrl = (
 ): string => {
   if (!url || url.trim() === '') return '/placeholder.svg'
 
-  if (url.includes('/api/image-proxy') || url.includes('/api/proxy')) {
+  if (
+    (url.includes('/api/image-proxy') || url.includes('/api/proxy')) &&
+    assetProxyEnabled()
+  ) {
     let finalUrl = url
     if (width && !finalUrl.includes('w=')) {
       const separator = finalUrl.includes('?') ? '&' : '?'
@@ -54,6 +59,20 @@ export const fixThumbnailUrl = (
       /https?:\/\/wp\.youtube-anime\.com\/s4\.anilist\.co/,
       'https://s4.anilist.co'
     )
+  }
+
+  // no image relaying on this server: let the browser load the poster itself
+  if (!assetProxyEnabled()) {
+    const direct = unwrapProxyUrl(finalUrl)
+    if (!direct.startsWith('http')) return direct
+    let withSize = direct
+    if (width && !withSize.includes('w=')) {
+      withSize += `${withSize.includes('?') ? '&' : '?'}w=${width}`
+    }
+    if (height && !withSize.includes('h=')) {
+      withSize += `${withSize.includes('?') ? '&' : '?'}h=${height}`
+    }
+    return withSize
   }
 
   const cacheKey = `${finalUrl}-${width}-${height}`

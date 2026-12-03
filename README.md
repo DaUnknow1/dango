@@ -51,6 +51,23 @@ Be part of the dango community where you can connect with fellow users, ask ques
 
 ---
 
+### Docker (self-hosted, optional no-proxy mode)
+
+Run the app in a container that only serves metadata, the library database and the API, while every stream is fetched by the viewer's browser:
+
+```bash
+docker compose build
+docker compose up -d
+```
+
+The bundled compose file sets `DANGO_PROXY_MODE=none` and binds the app to
+`127.0.0.1:3000` so a Cloudflare Tunnel can expose it without opening a port.
+`DANGO_PROXY_MODE=assets` keeps subtitles/posters relayed, `full` restores the
+classic relay. See [docs/docker.md](docs/docker.md) for the tunnel, password and
+trade-off details.
+
+---
+
 ### Quick Install (CLI)
 
 Install the global CLI binary via npm:
@@ -138,7 +155,7 @@ Native Dango client for Windows, Linux, and Android. Uses the Dango server/backe
 
 | Platform    | Release artifact                                                                                 | Notes                                                                                                                                                  |
 | :---------- | :----------------------------------------------------------------------------------------------- | :----------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Windows** | `dango-native-windows-x64-<version>.zip`                                                         | Extract the `dango-windows/` folder, run `dango.exe`. Keep bundled `server_runtime/` and `server_bundle/` next to the exe.                            |
+| **Windows** | `dango-native-windows-x64-<version>.zip`                                                         | Extract the `dango-windows/` folder, run `dango.exe`. Keep bundled `server_runtime/` and `server_bundle/` next to the exe.                             |
 | **Linux**   | `dango-native-linux-x64-<version>.tar.gz`                                                        | `tar -xzf ... && cd bundle && chmod +x dango server_runtime/linux/x64/bin/node && ./dango`. Keep `lib/`, `data/`, `server_runtime/`, `server_bundle/`. |
 | **Android** | `dango-native-android+<version>+arm64-v8a.apk`, `dango-native-android+<version>+armeabi-v7a.apk` | Install the APK matching your device ABI.                                                                                                              |
 

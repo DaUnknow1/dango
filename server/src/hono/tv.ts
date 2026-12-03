@@ -8,6 +8,7 @@ import { buildTvMediaRequest } from '../lib/tv-media.js'
 import type { TvProvider } from '../providers/tv.types.js'
 import type { RemoteProxyRule } from '../providers/remote-types.js'
 import { matchProxyRule, resolveOrigin } from './proxy/rules.js'
+import { mediaProxyEnabled, proxyDisabled } from './proxy/mode.js'
 
 function proxiedMediaUrl(targetUrl: string, refererStr: string, providerStr: string): string {
   const provider = providerStr ? `&provider=${encodeURIComponent(providerStr)}` : ''
@@ -81,6 +82,7 @@ export function registerTv(
   })
 
   app.get('/api/tv/stream-proxy', async (c) => {
+    if (!mediaProxyEnabled()) return proxyDisabled(c)
     const requestedUrl = c.req.query('url') ?? ''
     const variantMatch = requestedUrl.match(/#v=(\d+)$/)
     const variantIdx = variantMatch ? parseInt(variantMatch[1], 10) : NaN

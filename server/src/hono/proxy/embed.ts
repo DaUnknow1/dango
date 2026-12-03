@@ -13,7 +13,8 @@ import { CONFIG } from '../../config.js'
 export function applyEmbedPatches(
   html: string,
   embedUrl: URL,
-  cookieStr: string = ''
+  cookieStr: string = '',
+  mediaProxy = true
 ): string | null {
   const safeReferer = JSON.stringify(embedUrl.href).replace(/</g, '\\u003c')
   const safeCookie = JSON.stringify(cookieStr).replace(/</g, '\\u003c')
@@ -28,8 +29,10 @@ export function applyEmbedPatches(
     }
   )
 
-  const iconProxy = `/api/proxy?url=${encodeURIComponent(`${embedUrl.origin}/app/js/vendor/plyr.svg`)}&referer=${encodeURIComponent(embedUrl.href)}`
-  const plyrPatch = `<script>if(window.Plyr) Plyr.defaults.iconUrl=${JSON.stringify(iconProxy).replace(/</g, '\\u003c')};</script>`
+  const plyrIcon = mediaProxy
+    ? `/api/proxy?url=${encodeURIComponent(`${embedUrl.origin}/app/js/vendor/plyr.svg`)}&referer=${encodeURIComponent(embedUrl.href)}`
+    : `${embedUrl.origin}/app/js/vendor/plyr.svg`
+  const plyrPatch = `<script>if(window.Plyr) Plyr.defaults.iconUrl=${JSON.stringify(plyrIcon).replace(/</g, '\\u003c')};</script>`
 
   const hlsPatch = `<script>
       (function() {
@@ -86,9 +89,12 @@ export function applyEmbedPatches(
     /(<script[^>]+\/plyr\.min\.js[^>]*><\/script>)/i,
     `$1${plyrPatch}`
   )
-  const final = beforePlyr
-    .replace(/(<script[^>]+hls(?:\.min)?\.js[^>]*><\/script>)/i, `$1${hlsPatch}`)
-    .replace(/<\/body>/i, `${endBridgePatch}</body>`)
+  // with media proxying off the gateway has to load its own playlist directly,
+  // so the hls hook must not be injected at all
+  const withHls = mediaProxy
+    ? beforePlyr.replace(/(<script[^>]+hls(?:\.min)?\.js[^>]*><\/script>)/i, `$1${hlsPatch}`)
+    : beforePlyr
+  const final = withHls.replace(/<\/body>/i, `${endBridgePatch}</body>`)
 
   if (final === html) {
     // nothing to patch: still a page (a gateway without a </body>), so serve it
@@ -121,7 +127,11 @@ export function placeholderSvg(): Response | null {
   return null
 }
 
-export async function proxyEmbed(c: Context, getProxyRules: () => RemoteProxyRule[]) {
+export async function proxyEmbed(
+  c: Context,
+  getProxyRules: () => RemoteProxyRule[],
+  mediaProxy = true
+) {
   const rawUrl = c.req.query('url')
   if (!rawUrl) return c.text('URL required', 400)
   const safeCheck = isSafeExternalUrl(rawUrl)
@@ -161,7 +171,7 @@ export async function proxyEmbed(c: Context, getProxyRules: () => RemoteProxyRul
     })
 
     const originalHtml = response.body as string
-    const patched = applyEmbedPatches(originalHtml, embedUrl, cookieStr)
+    const patched = applyEmbedPatches(originalHtml, embedUrl, cookieStr, mediaProxy)
     if (!patched) return c.text('Failed to patch video gateway', 502)
 
     const outHeaders = new Headers()

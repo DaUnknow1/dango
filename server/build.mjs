@@ -28,6 +28,7 @@ await build({
   entryPoints: [
     join(root, 'src', 'shipped-defaults.ts'),
     join(root, 'src', 'config.ts'),
+    join(root, 'src', 'proxy-mode.ts'),
     join(root, 'src', 'profile-scope.ts'),
   ],
   outdir: join(root, 'dist'),
